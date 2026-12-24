@@ -1,0 +1,79 @@
+// Dawaya Pharmacy — 3NF Entity-Relationship Diagram (DBML)
+// Paste directly into https://dbdiagram.io/d to generate the Crow's Foot ERD.
+
+Project dawaya_pharmacy {
+  database_type: 'PostgreSQL'
+  Note: 'Normalized 3NF relational database schema for Dawaya Pharmacy transactional sales operations.'
+}
+
+Table branches {
+  branch_id serial [pk, note: 'Surrogate primary key']
+  branch_code varchar(10) [not null, unique, note: 'Natural branch code (e.g., BR-01 to BR-07)']
+  branch_name varchar(100) [not null, unique, note: 'Official branch name']
+  street_address varchar(150) [not null, note: 'Standardized street and district address']
+  city varchar(60) [not null, note: 'Atomic city name (Cairo, Giza, Alexandria, Mansoura, New Administrative Capital)']
+
+  Note: 'Master table of Dawaya Pharmacy retail branches (7 branches including BR-07 New Capital).'
+}
+
+Table pharmacists {
+  pharmacist_id serial [pk, note: 'Surrogate primary key']
+  pharmacist_code varchar(10) [not null, unique, note: 'Natural pharmacist code (e.g., PH-0101 to PH-0113)']
+  pharmacist_name varchar(100) [not null, note: 'Standardized full name of the pharmacist']
+  branch_id integer [not null, ref: > branches.branch_id, note: 'Assigned home branch (1 branch has many pharmacists)']
+
+  Note: 'Master table of licensed pharmacists employed at Dawaya Pharmacy.'
+}
+
+Table customers {
+  customer_id serial [pk, note: 'Surrogate primary key']
+  customer_code varchar(15) [not null, unique, note: 'Loyalty program ID (e.g., CU-48235)']
+  customer_name varchar(100) [not null, note: 'Customer full name']
+  customer_phone varchar(15) [not null, unique, note: 'Standardized Egyptian mobile number (01XXXXXXXXX)']
+
+  Note: 'Loyalty program customers. Walk-in guest checkouts have NULL customer_id in sales.'
+}
+
+Table categories {
+  category_id serial [pk, note: 'Surrogate primary key']
+  category_name varchar(60) [not null, unique, note: 'Product category name (9 categories)']
+
+  Note: 'Lookup table of medication and retail health product categories.'
+}
+
+Table products {
+  product_id serial [pk, note: 'Surrogate primary key']
+  product_sku varchar(15) [not null, unique, note: 'Internal SKU (e.g., SKU-1001 to SKU-1032)']
+  product_name varchar(150) [not null, note: 'Standardized official product name']
+  category_id integer [not null, ref: > categories.category_id, note: 'Category classification (1 category has many products)']
+  unit_price numeric(10,2) [not null, note: 'Current official catalog unit price in EGP (reflects 15 Aug 2026 updates)']
+
+  Note: 'Product catalog storing current official list prices without affecting historical sales.'
+}
+
+Table sales {
+  sale_id serial [pk, note: 'Surrogate primary key']
+  transaction_code varchar(15) [not null, unique, note: 'Receipt / transaction ID (e.g., TXN-7001)']
+  sale_date timestamp [not null, note: 'Checkout date and time (local Cairo time)']
+  branch_id integer [not null, ref: > branches.branch_id, note: 'Branch where the sale occurred (1 branch has many sales)']
+  pharmacist_id integer [not null, ref: > pharmacists.pharmacist_id, note: 'Pharmacist who issued the sale (1 pharmacist handles many sales)']
+  customer_id integer [null, ref: > customers.customer_id, note: 'Optional loyalty customer (NULL for guest checkouts; 0..1 to 0..N)']
+  payment_method varchar(20) [not null, note: "Allowed values: 'Cash', 'Card', 'InstaPay' (enforced by CHECK constraint)"]
+
+  Note: 'Header table for each checkout transaction. Transaction totals are aggregated from sale_items.'
+}
+
+Table sale_items {
+  sale_item_id serial [pk, note: 'Surrogate primary key']
+  sale_id integer [not null, ref: > sales.sale_id, note: 'Parent checkout transaction (1 sale has 1..N sale items)']
+  product_id integer [not null, ref: > products.product_id, note: 'Product sold (1 product appears in 0..N sale items)']
+  unit_price_at_sale numeric(10,2) [not null, note: 'Actual unit price charged at the till in EGP (preserves historical pricing)']
+  quantity_sold integer [not null, note: 'Number of units purchased (CHECK > 0)']
+  line_total numeric(10,2) [not null, note: 'PostgreSQL GENERATED ALWAYS AS (unit_price_at_sale * quantity_sold) STORED']
+
+  indexes {
+    (sale_id, product_id) [unique, name: 'uq_sale_items_sale_product']
+  }
+
+  Note: 'Associative (junction) table resolving the M:N relationship between sales and products.'
+}
