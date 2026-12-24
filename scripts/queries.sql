@@ -96,12 +96,13 @@ ORDER BY s.sale_date ASC;
 -- Show only branches with more than 35 transactions, highest revenue first.
 --
 -- Business Insight:
--- Four of the six active branches surpassed 35 transactions—led by Dawaya Nasr
--- City (72 transactions, EGP 56,864.60) and Dawaya Heliopolis (63 transactions,
--- EGP 49,893.60)—collectively generating EGP 172,734.20 (~80% of chain revenue).
--- Dokki (26) and Smouha (33) fell below the threshold and warrant local promos.
+-- Four of the six active branches surpassed 35 transactions—three in Cairo
+-- (Nasr City, Heliopolis, Maadi) plus Mansoura—collectively generating
+-- EGP 172,734.20 (~80% of chain revenue). Dokki (26) and Smouha (33) fell
+-- below the threshold and warrant targeted local promotions.
 -- -----------------------------------------------------------------------------
 SELECT
+    b.city,
     b.branch_code,
     b.branch_name,
     COUNT(DISTINCT s.sale_id) AS transaction_count,
@@ -111,7 +112,7 @@ INNER JOIN sales s
     ON s.branch_id = b.branch_id
 INNER JOIN sale_items si
     ON si.sale_id = s.sale_id
-GROUP BY b.branch_id, b.branch_code, b.branch_name
+GROUP BY b.branch_id
 HAVING COUNT(DISTINCT s.sale_id) > 35
 ORDER BY total_revenue DESC;
 
@@ -124,20 +125,20 @@ ORDER BY total_revenue DESC;
 -- Business Insight:
 -- Six of nine categories exceeded 90 units sold: Cold & Flu (137 units, avg
 -- EGP 55.52) and Pain Relief (102 units, avg EGP 63.14) are high-frequency
--- traffic drivers, while Diabetes (96 units, avg EGP 433.29), Baby Care (124
--- units, avg EGP 369.96), and Vitamins & Supplements (114 units, avg EGP 354.16)
--- combine strong demand with high unit prices to anchor revenue.
+-- traffic drivers, while Baby Care, Diabetes, and Vitamins & Supplements
+-- combine strong unit demand with high unit prices to anchor chain revenue.
 -- -----------------------------------------------------------------------------
 SELECT
     c.category_name,
     SUM(si.quantity_sold)                AS total_quantity_sold,
-    ROUND(AVG(si.unit_price_at_sale), 2) AS avg_unit_price
+    ROUND(AVG(si.unit_price_at_sale), 2) AS avg_unit_price,
+    SUM(si.line_total)                   AS total_revenue
 FROM categories c
 INNER JOIN products p
     ON p.category_id = c.category_id
 INNER JOIN sale_items si
     ON si.product_id = p.product_id
-GROUP BY c.category_id, c.category_name
+GROUP BY c.category_id
 HAVING SUM(si.quantity_sold) > 90
 ORDER BY total_quantity_sold DESC;
 
@@ -148,23 +149,27 @@ ORDER BY total_quantity_sold DESC;
 -- transaction value. Show only pharmacists above EGP 15,000.
 --
 -- Business Insight:
--- Six pharmacists exceeded EGP 15,000 in sales, led by Amina Mansour (EGP
--- 31,348.00 across 43 checkouts) and Mostafa Ramadan (EGP 29,635.00 across 37).
--- Karim Fathy (EGP 967.26 avg) and Mohamed Saber (EGP 927.28 avg) achieved the
--- largest average baskets despite fewer checkouts, reflecting strong upselling.
+-- Six pharmacists exceeded EGP 15,000 in sales—five in Cairo (Heliopolis,
+-- Nasr City, Maadi) plus Salma Abdelrahman in Mansoura—led by Amina Mansour
+-- (EGP 31,348.00). Karim Fathy (EGP 967.26 avg) and Mohamed Saber (EGP 927.28
+-- avg) achieved the highest average baskets, reflecting strong upselling.
 -- -----------------------------------------------------------------------------
 SELECT
+    b.city,
+    b.branch_name,
     ph.pharmacist_code,
     ph.pharmacist_name,
     COUNT(DISTINCT s.sale_id)                                AS transaction_count,
     SUM(si.line_total)                                       AS total_revenue,
     ROUND(SUM(si.line_total) / COUNT(DISTINCT s.sale_id), 2) AS avg_transaction_value
 FROM pharmacists ph
+INNER JOIN branches b
+    ON b.branch_id = ph.branch_id
 INNER JOIN sales s
     ON s.pharmacist_id = ph.pharmacist_id
 INNER JOIN sale_items si
     ON si.sale_id = s.sale_id
-GROUP BY ph.pharmacist_id, ph.pharmacist_code, ph.pharmacist_name
+GROUP BY ph.pharmacist_id, b.branch_id
 HAVING SUM(si.line_total) > 15000
 ORDER BY total_revenue DESC;
 
@@ -188,14 +193,15 @@ SELECT
     cu.customer_code,
     cu.customer_name,
     cu.customer_phone,
-    COUNT(DISTINCT s.sale_id) AS visit_count,
-    SUM(si.line_total)        AS total_spent
+    COUNT(DISTINCT s.sale_id)                                AS visit_count,
+    SUM(si.line_total)                                       AS total_spent,
+    ROUND(SUM(si.line_total) / COUNT(DISTINCT s.sale_id), 2) AS avg_spend_per_visit
 FROM customers cu
 INNER JOIN sales s
     ON s.customer_id = cu.customer_id
 INNER JOIN sale_items si
     ON si.sale_id = s.sale_id
-GROUP BY cu.customer_id, cu.customer_code, cu.customer_name, cu.customer_phone
+GROUP BY cu.customer_id
 ORDER BY total_spent DESC
 LIMIT 10;
 
@@ -206,10 +212,10 @@ LIMIT 10;
 -- pharmacist, customer, each product with quantity, unit price and line total.
 --
 -- Business Insight:
--- Transaction TXN-7009 at Dawaya Smouha (Dina El-Gamal serving Aya Farouk)
--- totaled EGP 1,624.00 across 4 products (8 units). A single premium Skin Care
--- item (La Roche-Posay Anthelios SPF50 at EGP 1,120.00) generated 69% of the
--- receipt value, showing how dermocosmetics cross-selling boosts routine baskets.
+-- Transaction TXN-7009 at Dawaya Smouha (Dina El-Gamal serving Aya Farouk via
+-- InstaPay) totaled EGP 1,624.00 across 4 products (8 units). A single premium
+-- Skin Care item (La Roche-Posay Anthelios SPF50 at EGP 1,120.00) generated
+-- 69% of the receipt value, showing how dermocosmetics cross-selling lifts baskets.
 -- -----------------------------------------------------------------------------
 SELECT
     s.transaction_code,
@@ -217,6 +223,7 @@ SELECT
     b.branch_name,
     ph.pharmacist_name,
     COALESCE(cu.customer_name, 'Guest') AS customer_name,
+    s.payment_method,
     p.product_sku,
     p.product_name,
     si.quantity_sold,
@@ -252,7 +259,8 @@ SELECT
     c.category_name,
     p.product_sku,
     p.product_name,
-    SUM(si.quantity_sold) AS total_quantity_sold
+    SUM(si.quantity_sold) AS total_quantity_sold,
+    SUM(si.line_total)    AS total_revenue
 FROM branches b
 INNER JOIN sales s
     ON s.branch_id = b.branch_id
@@ -263,7 +271,7 @@ INNER JOIN products p
 INNER JOIN categories c
     ON c.category_id = p.category_id
 WHERE b.branch_name = 'Dawaya Smouha'
-GROUP BY c.category_name, p.product_sku, p.product_name
+GROUP BY c.category_id, p.product_id
 ORDER BY c.category_name ASC, total_quantity_sold DESC, p.product_name ASC;
 
 
@@ -275,13 +283,14 @@ ORDER BY c.category_name ASC, total_quantity_sold DESC, p.product_name ASC;
 -- 0 revenue.
 --
 -- Business Insight:
--- Revenue is concentrated in Cairo (Nasr City EGP 56,864.60 and Heliopolis EGP
--- 49,893.60), with wide performance gaps between paired pharmacists at Maadi,
--- Heliopolis, and Mansoura. Including Dawaya New Capital (BR-07) and Mai Hossam
--- (PH-0113) at EGP 0.00 via LEFT JOIN confirms the 3NF schema tracks newly
--- onboarded branches and staff before their first checkout occurs.
+-- Cairo anchors two-thirds of chain revenue (EGP 142,234.20, or 65.8%, across
+-- Heliopolis, Maadi, and Nasr City), while wide revenue gaps between paired
+-- pharmacists at Heliopolis, Maadi, Smouha, and Mansoura point to shift or
+-- coaching opportunities. Including Dawaya New Capital (BR-07) and Mai Hossam
+-- (PH-0113) at EGP 0.00 provides a clean baseline for tracking launch ramp-up.
 -- -----------------------------------------------------------------------------
 SELECT
+    b.city,
     b.branch_code,
     b.branch_name,
     ph.pharmacist_code,
@@ -294,5 +303,5 @@ LEFT JOIN sales s
     ON s.pharmacist_id = ph.pharmacist_id
 LEFT JOIN sale_items si
     ON si.sale_id = s.sale_id
-GROUP BY b.branch_id, b.branch_code, b.branch_name, ph.pharmacist_id, ph.pharmacist_code, ph.pharmacist_name
-ORDER BY b.branch_code ASC, total_revenue DESC;
+GROUP BY b.branch_id, ph.pharmacist_id
+ORDER BY b.city ASC, b.branch_name ASC, total_revenue DESC;

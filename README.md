@@ -70,3 +70,4 @@ Running `scripts/schema.sql` followed by `scripts/seed.sql` produces the followi
 - **Entity-Relationship Diagram:** [Dawaya_Database_ERD.png](docs/Dawaya_Database_ERD.png) · [Dawaya_Database_ERD.pdf](docs/Dawaya_Database_ERD.pdf) · [erd.dbml](docs/erd.dbml)
 - **Normalization & Data Quality Brief:** [normalization_and_design.md](docs/normalization_and_design.md)
 - **Operational Analytics & Insights:** [business_questions.md](docs/business_questions.md)
+- **CLI Execution Verification:** [schema-successful-run.png](docs/schema-successful-run.png) · [seed-successful-run.png](docs/seed-successful-run.png) · [queries-successful-run.png](docs/queries-successful-run.png)

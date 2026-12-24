@@ -182,81 +182,83 @@ ORDER BY s.sale_date ASC;
 
 #### Q4. High-Volume Branches (> 35 Transactions)
 
-| Branch Code | Branch Name | Transactions | Total Revenue (EGP) |
-| :--- | :--- | ---: | ---: |
-| `BR-03` | Dawaya Nasr City | 72 | 56,864.60 |
-| `BR-01` | Dawaya Heliopolis | 63 | 49,893.60 |
-| `BR-02` | Dawaya Maadi | 49 | 35,476.00 |
-| `BR-06` | Dawaya Mansoura | 38 | 30,500.00 |
+| City | Branch Code | Branch Name | Transactions | Total Revenue (EGP) |
+| :--- | :--- | :--- | ---: | ---: |
+| Cairo | `BR-03` | Dawaya Nasr City | 72 | 56,864.60 |
+| Cairo | `BR-01` | Dawaya Heliopolis | 63 | 49,893.60 |
+| Cairo | `BR-02` | Dawaya Maadi | 49 | 35,476.00 |
+| Mansoura | `BR-06` | Dawaya Mansoura | 38 | 30,500.00 |
 
 ```sql
-SELECT b.branch_code, b.branch_name,
+SELECT b.city, b.branch_code, b.branch_name,
        COUNT(DISTINCT s.sale_id) AS transaction_count,
        SUM(si.line_total)        AS total_revenue
 FROM branches b
 INNER JOIN sales s ON s.branch_id = b.branch_id
 INNER JOIN sale_items si ON si.sale_id = s.sale_id
-GROUP BY b.branch_id, b.branch_code, b.branch_name
+GROUP BY b.branch_id
 HAVING COUNT(DISTINCT s.sale_id) > 35
 ORDER BY total_revenue DESC;
 ```
 
-> **Executive Insight:** Four of the six active branches surpassed 35 transactions—led by Dawaya Nasr City (72 checkouts, EGP 56,864.60) and Dawaya Heliopolis (63 checkouts, EGP 49,893.60)—collectively delivering EGP 172,734.20 (~80% of chain revenue). Dokki (26 checkouts) and Smouha (33 checkouts) fell below the threshold and merit localized footfall initiatives.
+> **Executive Insight:** Four of the six active branches surpassed 35 transactions—all three Cairo branches plus Mansoura—collectively delivering EGP 172,734.20 (~80% of chain revenue). Dokki (26 checkouts) and Smouha (33 checkouts) fell below the threshold and merit localized footfall initiatives.
 
 ---
 
 #### Q5. High-Demand Product Categories (> 90 Units Sold)
 
-| Category | Total Units Sold | Avg. Billed Unit Price (EGP) |
-| :--- | ---: | ---: |
-| Cold & Flu | 137 | 55.52 |
-| Baby Care | 124 | 369.96 |
-| Vitamins & Supplements | 114 | 354.16 |
-| Pain Relief | 102 | 63.14 |
-| Diabetes | 96 | 433.29 |
-| Cardiovascular | 91 | 155.83 |
+| Category | Total Units Sold | Avg. Billed Unit Price (EGP) | Total Revenue (EGP) |
+| :--- | ---: | ---: | ---: |
+| Cold & Flu | 137 | 55.52 | 7,561.60 |
+| Baby Care | 124 | 369.96 | 44,270.00 |
+| Vitamins & Supplements | 114 | 354.16 | 41,858.60 |
+| Pain Relief | 102 | 63.14 | 6,570.00 |
+| Diabetes | 96 | 433.29 | 35,501.00 |
+| Cardiovascular | 91 | 155.83 | 13,776.00 |
 
 ```sql
 SELECT c.category_name,
        SUM(si.quantity_sold)                AS total_quantity_sold,
-       ROUND(AVG(si.unit_price_at_sale), 2) AS avg_unit_price
+       ROUND(AVG(si.unit_price_at_sale), 2) AS avg_unit_price,
+       SUM(si.line_total)                   AS total_revenue
 FROM categories c
 INNER JOIN products p ON p.category_id = c.category_id
 INNER JOIN sale_items si ON si.product_id = p.product_id
-GROUP BY c.category_id, c.category_name
+GROUP BY c.category_id
 HAVING SUM(si.quantity_sold) > 90
 ORDER BY total_quantity_sold DESC;
 ```
 
-> **Executive Insight:** Six of nine categories surpassed 90 units sold: Cold & Flu (137 units, avg EGP 55.52) and Pain Relief (102 units, avg EGP 63.14) act as high-frequency traffic drivers, whereas Diabetes (96 units, avg EGP 433.29), Baby Care (124 units, avg EGP 369.96), and Vitamins & Supplements (114 units, avg EGP 354.16) combine high volume with strong unit pricing to power chain revenue.
+> **Executive Insight:** Six of nine categories surpassed 90 units sold: Cold & Flu (137 units, EGP 7,561.60) and Pain Relief (102 units, EGP 6,570.00) act as high-frequency traffic drivers, whereas Baby Care (EGP 44,270.00), Vitamins & Supplements (EGP 41,858.60), and Diabetes (EGP 35,501.00) combine strong volume with premium pricing to power chain revenue.
 
 ---
 
 #### Q6. Top-Performing Pharmacists (> EGP 15,000 Revenue)
 
-| Code | Pharmacist Name | Transactions | Total Revenue (EGP) | Avg. Transaction Value (EGP) |
-| :--- | :--- | ---: | ---: | ---: |
-| `PH-0101` | Amina Mansour | 43 | 31,348.00 | 729.02 |
-| `PH-0106` | Mostafa Ramadan | 37 | 29,635.00 | 800.95 |
-| `PH-0105` | Heba Lotfy | 35 | 27,229.60 | 777.99 |
-| `PH-0104` | Karim Fathy | 23 | 22,247.00 | 967.26 |
-| `PH-0111` | Salma Abdelrahman | 28 | 20,551.00 | 733.96 |
-| `PH-0102` | Mohamed Saber | 20 | 18,545.60 | 927.28 |
+| City | Branch | Code | Pharmacist Name | Transactions | Total Revenue (EGP) | Avg. Transaction Value (EGP) |
+| :--- | :--- | :--- | :--- | ---: | ---: | ---: |
+| Cairo | Dawaya Heliopolis | `PH-0101` | Amina Mansour | 43 | 31,348.00 | 729.02 |
+| Cairo | Dawaya Nasr City | `PH-0106` | Mostafa Ramadan | 37 | 29,635.00 | 800.95 |
+| Cairo | Dawaya Nasr City | `PH-0105` | Heba Lotfy | 35 | 27,229.60 | 777.99 |
+| Cairo | Dawaya Maadi | `PH-0104` | Karim Fathy | 23 | 22,247.00 | 967.26 |
+| Mansoura | Dawaya Mansoura | `PH-0111` | Salma Abdelrahman | 28 | 20,551.00 | 733.96 |
+| Cairo | Dawaya Heliopolis | `PH-0102` | Mohamed Saber | 20 | 18,545.60 | 927.28 |
 
 ```sql
-SELECT ph.pharmacist_code, ph.pharmacist_name,
+SELECT b.city, b.branch_name, ph.pharmacist_code, ph.pharmacist_name,
        COUNT(DISTINCT s.sale_id)                                AS transaction_count,
        SUM(si.line_total)                                       AS total_revenue,
        ROUND(SUM(si.line_total) / COUNT(DISTINCT s.sale_id), 2) AS avg_transaction_value
 FROM pharmacists ph
+INNER JOIN branches b ON b.branch_id = ph.branch_id
 INNER JOIN sales s ON s.pharmacist_id = ph.pharmacist_id
 INNER JOIN sale_items si ON si.sale_id = s.sale_id
-GROUP BY ph.pharmacist_id, ph.pharmacist_code, ph.pharmacist_name
+GROUP BY ph.pharmacist_id, b.branch_id
 HAVING SUM(si.line_total) > 15000
 ORDER BY total_revenue DESC;
 ```
 
-> **Executive Insight:** Six pharmacists surpassed EGP 15,000, led in total revenue by Amina Mansour (EGP 31,348.00) and Mostafa Ramadan (EGP 29,635.00). Karim Fathy (EGP 967.26 avg) and Mohamed Saber (EGP 927.28 avg) achieved the highest average basket values despite fewer checkouts, demonstrating consultative cross-selling habits worth scaling chain-wide.
+> **Executive Insight:** Six pharmacists surpassed EGP 15,000—five across Cairo branches plus Salma Abdelrahman in Mansoura—led in total revenue by Amina Mansour (EGP 31,348.00) and Mostafa Ramadan (EGP 29,635.00). Karim Fathy (EGP 967.26 avg) and Mohamed Saber (EGP 927.28 avg) achieved the highest average basket values despite fewer checkouts, demonstrating consultative cross-selling habits worth scaling chain-wide.
 
 ---
 
@@ -264,27 +266,28 @@ ORDER BY total_revenue DESC;
 
 #### Q7. Top 10 Loyalty Customers by Total Spend
 
-| Code | Customer Name | Phone | Visits | Total Spent (EGP) |
-| :--- | :--- | :--- | ---: | ---: |
-| `CU-11720` | Tarek Lotfy | `01524275358` | 6 | 5,627.00 |
-| `CU-86297` | Mostafa Shalaby | `01536019223` | 5 | 5,464.00 |
-| `CU-22822` | Rania Soliman | `01266335522` | 2 | 5,464.00 |
-| `CU-67871` | Aya Ibrahim | `01228558338` | 4 | 4,929.00 |
-| `CU-62399` | Ali Farouk | `01090092637` | 5 | 4,870.00 |
-| `CU-18160` | Hassan Mansour | `01249855208` | 7 | 4,835.00 |
-| `CU-35481` | Salma Kamel | `01580124300` | 5 | 4,567.00 |
-| `CU-51675` | Youssef Mahmoud | `01073908334` | 5 | 4,478.00 |
-| `CU-23230` | Mariam Shalaby | `01551415367` | 4 | 4,344.00 |
-| `CU-24862` | Mostafa Ragab | `01293144334` | 5 | 4,259.00 |
+| Code | Customer Name | Phone | Visits | Total Spent (EGP) | Avg. Spend / Visit (EGP) |
+| :--- | :--- | :--- | ---: | ---: | ---: |
+| `CU-11720` | Tarek Lotfy | `01524275358` | 6 | 5,627.00 | 937.83 |
+| `CU-22822` | Rania Soliman | `01266335522` | 2 | 5,464.00 | 2,732.00 |
+| `CU-86297` | Mostafa Shalaby | `01536019223` | 5 | 5,464.00 | 1,092.80 |
+| `CU-67871` | Aya Ibrahim | `01228558338` | 4 | 4,929.00 | 1,232.25 |
+| `CU-62399` | Ali Farouk | `01090092637` | 5 | 4,870.00 | 974.00 |
+| `CU-18160` | Hassan Mansour | `01249855208` | 7 | 4,835.00 | 690.71 |
+| `CU-35481` | Salma Kamel | `01580124300` | 5 | 4,567.00 | 913.40 |
+| `CU-51675` | Youssef Mahmoud | `01073908334` | 5 | 4,478.00 | 895.60 |
+| `CU-23230` | Mariam Shalaby | `01551415367` | 4 | 4,344.00 | 1,086.00 |
+| `CU-24862` | Mostafa Ragab | `01293144334` | 5 | 4,259.00 | 851.80 |
 
 ```sql
 SELECT cu.customer_code, cu.customer_name, cu.customer_phone,
-       COUNT(DISTINCT s.sale_id) AS visit_count,
-       SUM(si.line_total)        AS total_spent
+       COUNT(DISTINCT s.sale_id)                                AS visit_count,
+       SUM(si.line_total)                                       AS total_spent,
+       ROUND(SUM(si.line_total) / COUNT(DISTINCT s.sale_id), 2) AS avg_spend_per_visit
 FROM customers cu
 INNER JOIN sales s ON s.customer_id = cu.customer_id
 INNER JOIN sale_items si ON si.sale_id = s.sale_id
-GROUP BY cu.customer_id, cu.customer_code, cu.customer_name, cu.customer_phone
+GROUP BY cu.customer_id
 ORDER BY total_spent DESC
 LIMIT 10;
 ```
@@ -295,7 +298,7 @@ LIMIT 10;
 
 #### Q8. Itemized Receipt — Transaction `TXN-7009`
 
-**Date:** `2026-07-02 15:01` · **Branch:** Dawaya Smouha · **Pharmacist:** Dina El-Gamal · **Customer:** Aya Farouk (`CU-91677`) · **Total:** **EGP 1,624.00**
+**Date:** `2026-07-02 15:01` · **Branch:** Dawaya Smouha · **Pharmacist:** Dina El-Gamal · **Customer:** Aya Farouk (`CU-91677`) · **Payment:** InstaPay · **Total:** **EGP 1,624.00**
 
 | SKU | Product Name | Qty | Unit Price (EGP) | Line Total (EGP) |
 | :--- | :--- | ---: | ---: | ---: |
@@ -306,7 +309,7 @@ LIMIT 10;
 
 ```sql
 SELECT s.transaction_code, s.sale_date, b.branch_name, ph.pharmacist_name,
-       COALESCE(cu.customer_name, 'Guest') AS customer_name,
+       COALESCE(cu.customer_name, 'Guest') AS customer_name, s.payment_method,
        p.product_sku, p.product_name, si.quantity_sold, si.unit_price_at_sale, si.line_total
 FROM sales s
 INNER JOIN branches b ON b.branch_id = s.branch_id
@@ -322,69 +325,70 @@ ORDER BY si.sale_item_id ASC;
 
 ---
 
-#### Q9. Dawaya Smouha Product Mix (`26` SKUs Sold · `90` Total Units)
+#### Q9. Dawaya Smouha Product Mix (`26` SKUs Sold · `90` Total Units · `EGP 21,505.00`)
 
-*Top-Selling Products by Category at Dawaya Smouha (full 26-row catalog breakdown in `scripts/queries.sql`):*
+*Category Summary at Dawaya Smouha (full 26-row SKU breakdown in `scripts/queries.sql`):*
 
-| Category | Units Sold | Top SKU at Smouha (Units) |
-| :--- | ---: | :--- |
-| Cold & Flu | 19 | Otrivin Adult Nasal Spray (8), Comtrex 20 Tabs (6) |
-| Cardiovascular | 14 | Concor 5mg 30 Tabs (6), Aspocid 75mg 30 Tabs (5) |
-| Vitamins & Supplements | 12 | Centrum Adults 30 Tabs (5), Feroglobin 30 Caps (4) |
-| Digestive Health | 10 | Nexium 40mg 14 Tabs (7) |
-| Skin Care | 10 | Bepanthen Cream 30g (4), CeraVe Moisturising Cream (3) |
-| Baby Care | 9 | Similac Gold 1 (5), Johnson's Baby Shampoo (3) |
-| Diabetes | 7 | Glucophage 1000mg 30 Tabs (4) |
-| Antibiotics | 5 | Zithromax 500mg 3 Tabs (5) |
-| Pain Relief | 4 | Brufen 400mg 30 Tabs (4) |
+| Category | Units Sold | Category Revenue (EGP) | Top SKU at Smouha (Units) |
+| :--- | ---: | ---: | :--- |
+| Cold & Flu | 19 | 990.00 | Otrivin Adult Nasal Spray (8), Comtrex 20 Tabs (6) |
+| Cardiovascular | 14 | 1,602.00 | Concor 5mg 30 Tabs (6), Aspocid 75mg 30 Tabs (5) |
+| Vitamins & Supplements | 12 | 4,755.00 | Centrum Adults 30 Tabs (5), Feroglobin 30 Caps (4) |
+| Digestive Health | 10 | 1,944.00 | Nexium 40mg 14 Tabs (7) |
+| Skin Care | 10 | 5,478.00 | Bepanthen Cream 30g (4), CeraVe Moisturising Cream (3) |
+| Baby Care | 9 | 3,554.00 | Similac Gold 1 (5), Johnson's Baby Shampoo (3) |
+| Diabetes | 7 | 2,176.00 | Glucophage 1000mg 30 Tabs (4) |
+| Antibiotics | 5 | 790.00 | Zithromax 500mg 3 Tabs (5) |
+| Pain Relief | 4 | 216.00 | Brufen 400mg 30 Tabs (4) |
 
 ```sql
 SELECT c.category_name, p.product_sku, p.product_name,
-       SUM(si.quantity_sold) AS total_quantity_sold
+       SUM(si.quantity_sold) AS total_quantity_sold,
+       SUM(si.line_total)    AS total_revenue
 FROM branches b
 INNER JOIN sales s ON s.branch_id = b.branch_id
 INNER JOIN sale_items si ON si.sale_id = s.sale_id
 INNER JOIN products p ON p.product_id = si.product_id
 INNER JOIN categories c ON c.category_id = p.category_id
 WHERE b.branch_name = 'Dawaya Smouha'
-GROUP BY c.category_name, p.product_sku, p.product_name
+GROUP BY c.category_id, p.product_id
 ORDER BY c.category_name ASC, total_quantity_sold DESC, p.product_name ASC;
 ```
 
-> **Executive Insight:** Dawaya Smouha sold 90 units across 26 of Dawaya's 32 SKUs, led by Cold & Flu (19 units) and Cardiovascular (14 units). Six catalog items recorded zero sales—including high-turnover Pain Relief staples Panadol Extra and Cataflam—pointing to potential stockouts or local assortment gaps that merit an immediate inventory check.
+> **Executive Insight:** Dawaya Smouha sold 90 units (EGP 21,505.00) across 26 of Dawaya's 32 SKUs—Cold & Flu led in volume (19 units, EGP 990.00), while Skin Care (EGP 5,478.00) and Vitamins & Supplements (EGP 4,755.00) led in revenue. Six catalog items recorded zero sales—including high-turnover Pain Relief staples Panadol Extra and Cataflam—pointing to potential stockouts or local assortment gaps that merit an immediate inventory check.
 
 ---
 
-#### Q10. Chain-Wide Branch & Pharmacist Revenue Coverage (Including Pre-Launch Branches)
+#### Q10. Chain-Wide Branch & Pharmacist Revenue Coverage (Grouped by City)
 
-| Branch Code | Branch Name | Pharmacist Code | Pharmacist Name | Total Revenue (EGP) |
-| :--- | :--- | :--- | :--- | ---: |
-| `BR-01` | Dawaya Heliopolis | `PH-0101` | Amina Mansour | 31,348.00 |
-| `BR-01` | Dawaya Heliopolis | `PH-0102` | Mohamed Saber | 18,545.60 |
-| `BR-02` | Dawaya Maadi | `PH-0104` | Karim Fathy | 22,247.00 |
-| `BR-02` | Dawaya Maadi | `PH-0103` | Nourhan Adel | 13,229.00 |
-| `BR-03` | Dawaya Nasr City | `PH-0106` | Mostafa Ramadan | 29,635.00 |
-| `BR-03` | Dawaya Nasr City | `PH-0105` | Heba Lotfy | 27,229.60 |
-| `BR-04` | Dawaya Dokki | `PH-0108` | Ahmed Zaki | 12,673.00 |
-| `BR-04` | Dawaya Dokki | `PH-0107` | Rana Shawky | 9,289.40 |
-| `BR-05` | Dawaya Smouha | `PH-0109` | Dina El-Gamal | 13,784.00 |
-| `BR-05` | Dawaya Smouha | `PH-0110` | Youssef Hamdy | 7,721.00 |
-| `BR-06` | Dawaya Mansoura | `PH-0111` | Salma Abdelrahman | 20,551.00 |
-| `BR-06` | Dawaya Mansoura | `PH-0112` | Omar Khalil | 9,949.00 |
-| `BR-07` | Dawaya New Capital | `PH-0113` | Mai Hossam | **0.00** |
+| City | Branch Code | Branch Name | Pharmacist Code | Pharmacist Name | Total Revenue (EGP) |
+| :--- | :--- | :--- | :--- | :--- | ---: |
+| Alexandria | `BR-05` | Dawaya Smouha | `PH-0109` | Dina El-Gamal | 13,784.00 |
+| Alexandria | `BR-05` | Dawaya Smouha | `PH-0110` | Youssef Hamdy | 7,721.00 |
+| Cairo | `BR-01` | Dawaya Heliopolis | `PH-0101` | Amina Mansour | 31,348.00 |
+| Cairo | `BR-01` | Dawaya Heliopolis | `PH-0102` | Mohamed Saber | 18,545.60 |
+| Cairo | `BR-02` | Dawaya Maadi | `PH-0104` | Karim Fathy | 22,247.00 |
+| Cairo | `BR-02` | Dawaya Maadi | `PH-0103` | Nourhan Adel | 13,229.00 |
+| Cairo | `BR-03` | Dawaya Nasr City | `PH-0106` | Mostafa Ramadan | 29,635.00 |
+| Cairo | `BR-03` | Dawaya Nasr City | `PH-0105` | Heba Lotfy | 27,229.60 |
+| Giza | `BR-04` | Dawaya Dokki | `PH-0108` | Ahmed Zaki | 12,673.00 |
+| Giza | `BR-04` | Dawaya Dokki | `PH-0107` | Rana Shawky | 9,289.40 |
+| Mansoura | `BR-06` | Dawaya Mansoura | `PH-0111` | Salma Abdelrahman | 20,551.00 |
+| Mansoura | `BR-06` | Dawaya Mansoura | `PH-0112` | Omar Khalil | 9,949.00 |
+| New Administrative Capital | `BR-07` | Dawaya New Capital | `PH-0113` | Mai Hossam | **0.00** |
 
 ```sql
-SELECT b.branch_code, b.branch_name, ph.pharmacist_code, ph.pharmacist_name,
+SELECT b.city, b.branch_code, b.branch_name, ph.pharmacist_code, ph.pharmacist_name,
        COALESCE(SUM(si.line_total), 0.00) AS total_revenue
 FROM branches b
 LEFT JOIN pharmacists ph ON ph.branch_id = b.branch_id
 LEFT JOIN sales s ON s.pharmacist_id = ph.pharmacist_id
 LEFT JOIN sale_items si ON si.sale_id = s.sale_id
-GROUP BY b.branch_id, b.branch_code, b.branch_name, ph.pharmacist_id, ph.pharmacist_code, ph.pharmacist_name
-ORDER BY b.branch_code ASC, total_revenue DESC;
+GROUP BY b.branch_id, ph.pharmacist_id
+ORDER BY b.city ASC, b.branch_name ASC, total_revenue DESC;
 ```
 
-> **Executive Insight:** Chain revenue is heavily anchored in Cairo (Nasr City at EGP 56,864.60 and Heliopolis at EGP 49,893.60), with wide performance gaps between paired pharmacists at Heliopolis, Maadi, Smouha, and Mansoura that point to shift-scheduling imbalances or coaching opportunities. Displaying **Dawaya New Capital (`BR-07`)** and **Mai Hossam (`PH-0113`)** at EGP 0.00 via `LEFT JOIN` confirms the 3NF schema seamlessly supports new-branch onboarding and zero-sale readiness tracking.
+> **Executive Insight:** Cairo anchors two-thirds of chain revenue (EGP 142,234.20, or 65.8%, across Heliopolis, Maadi, and Nasr City), while pronounced revenue gaps between paired pharmacists at Heliopolis, Maadi, Smouha, and Mansoura point to shift-allocation imbalances or targeted coaching opportunities. Including newly opened Dawaya New Capital (`BR-07`) and Mai Hossam (`PH-0113`) at EGP 0.00 establishes a clean baseline for tracking launch ramp-up from day one.
 
 ---
 
@@ -394,3 +398,18 @@ ORDER BY b.branch_code ASC, total_revenue DESC;
 2. **Accelerate Loyalty Conversion During Peak Shifts:** Launch a till-level loyalty sign-up prompt during afternoon and evening shifts at **Dawaya Nasr City**, where 73% of uncaptured Nasr City/Dokki cash guest checkouts occur, while introducing VIP retention offers for top-decile members contributing 22.6% of chain revenue.
 3. **Scale High-Basket Cross-Selling Playbooks:** Pair consultative dermocosmetics and supplement recommendations—modeled on top average-basket pharmacists Karim Fathy (EGP 967.26) and Mohamed Saber (EGP 927.28)—with high-traffic Cold & Flu and Pain Relief visits.
 4. **Resolve Assortment Gaps & Lift Underperforming Branches:** Audit Pain Relief inventory at **Dawaya Smouha** (zero Q3 sales on Panadol Extra and Cataflam) and deploy targeted local promotions to lift transaction volume at Smouha and Dokki above the 35-checkout benchmark.
+
+---
+
+## Appendix: PostgreSQL CLI Execution Verification
+
+All three production SQL scripts (`scripts/schema.sql`, `scripts/seed.sql`, and `scripts/queries.sql`) were executed end-to-end via the `psql` command-line interface with `ON_ERROR_STOP=1`, confirming strict PostgreSQL compliance and zero execution errors.
+
+### A.1 Schema Deployment (`scripts/schema.sql`)
+![Schema Creation Successful Run](schema-successful-run.png)
+
+### A.2 Legacy Data Migration & Row-Count Audit (`scripts/seed.sql`)
+![Data Migration Successful Run](seed-successful-run.png)
+
+### A.3 Analytical Query Execution (`scripts/queries.sql`)
+![Analytical Queries Successful Run](queries-successful-run.png)
