@@ -1,6 +1,5 @@
 -- =============================================================================
 -- Dawaya Pharmacy — Physical Database Schema (PostgreSQL 3NF DDL)
--- Task 4: Schema Definition and Table Management
 -- =============================================================================
 -- Target RDBMS : PostgreSQL (tested on PostgreSQL 18.2)
 -- Normalization: Third Normal Form (3NF)

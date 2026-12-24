@@ -1,6 +1,5 @@
 -- =============================================================================
--- Dawaya Pharmacy — Analytical SQL Queries (PostgreSQL)
--- Tasks 6, 7, and 8: Filtering/Sorting, Aggregation, and Multi-Table Joins
+-- Dawaya Pharmacy — Q3 2026 Operational & Analytical SQL Queries (PostgreSQL)
 -- =============================================================================
 -- Constraints:
 --   - Strictly standard PostgreSQL syntax (no CTEs, no window functions).
@@ -9,7 +8,7 @@
 
 
 -- =============================================================================
--- PART 1: FILTERING AND SORTING (WHERE, AND/OR, ORDER BY) — Task 6
+-- PART 1: OPERATIONAL FILTERING AND CONTROLS (WHERE, AND/OR, ORDER BY)
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -88,7 +87,7 @@ ORDER BY s.sale_date ASC;
 
 
 -- =============================================================================
--- PART 2: AGGREGATION AND ANALYTICS (GROUP BY, HAVING, SUM, COUNT, AVG) — Task 7
+-- PART 2: REVENUE AND VOLUME AGGREGATIONS (GROUP BY, HAVING, SUM, COUNT, AVG)
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -171,7 +170,7 @@ ORDER BY total_revenue DESC;
 
 
 -- =============================================================================
--- PART 3: MULTI-TABLE JOINS (INNER JOIN, LEFT JOIN, TABLE ALIASES) — Task 8
+-- PART 3: CROSS-ENTITY COMMERCIAL INTELLIGENCE (INNER JOIN, LEFT JOIN)
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
